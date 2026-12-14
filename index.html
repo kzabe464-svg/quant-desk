@@ -353,7 +353,8 @@
         </button>
       </div>
       <div class="rounded-xl overflow-hidden border border-white/[0.08] bg-[#05070b] flex justify-center">
-        <canvas id="poster-canvas" width="600" height="820" class="max-w-full h-auto"></canvas>
+        <canvas id="poster-canvas" width="600" height="820" class="hidden"></canvas>
+        <img id="poster-img" alt="交易性格诊断报告" class="max-w-full h-auto block select-auto" />
       </div>
       <div class="flex items-center justify-between gap-2">
         <span class="text-[11px] text-zinc-500">手机端可长按保存，或点击下载</span>
@@ -3499,6 +3500,7 @@
       pCtx.font = '13px Inter, sans-serif';
       pCtx.fillText('真实历史K线盲测 · 含小资金最低5元佣金测算', 56, 770);
 
+      document.getElementById('poster-img').src = pCanvas.toDataURL('image/png');
       document.getElementById('poster-modal').classList.remove('hidden');
     }
 
