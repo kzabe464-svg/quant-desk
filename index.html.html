@@ -1,0 +1,3726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QUANT DESK · A股短线盲测终端</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    :root { color-scheme: dark; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", sans-serif;
+      background-color: #06080d;
+      background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(212, 175, 55, 0.06), transparent);
+      color: #e5e7eb;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .surface {
+      background: linear-gradient(180deg, rgba(16, 20, 30, 0.92) 0%, rgba(11, 14, 22, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px -15px rgba(0, 0, 0, 0.7);
+    }
+    .surface-subtle {
+      background: rgba(13, 17, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.055);
+    }
+    .gold-text { color: #e2c06d; }
+    .gold-border { border-color: rgba(226, 192, 109, 0.35); }
+    .btn-tap { transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease; }
+    .btn-tap:active { transform: scale(0.98); }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- Minimalist Institutional Header -->
+  <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-[#06080d]/90 backdrop-blur-xl">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 rounded-md bg-gradient-to-b from-[#e2c06d]/20 to-[#e2c06d]/5 border border-[#e2c06d]/35 flex items-center justify-center shrink-0">
+          <svg class="w-3.5 h-3.5 text-[#e2c06d]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-semibold tracking-tight text-white truncate">QUANT DESK</h1>
+            <button id="unlock-badge" class="px-1.5 py-0.5 rounded text-[10px] font-mono-num tracking-wider uppercase bg-[#e2c06d]/10 text-[#e2c06d] border border-[#e2c06d]/25 shrink-0">TRIAL</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-0.5 bg-white/[0.03] p-0.5 rounded-lg border border-white/[0.06]">
+        <button id="tab-arena" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors bg-white/[0.09] text-white">训练场</button>
+        <button id="tab-mistakes" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+          错题本 <span id="badge-mistakes" class="ml-1 px-1.5 py-0.2 rounded bg-white/[0.07] text-[10px] font-mono-num text-zinc-300">0</span>
+        </button>
+        <button id="tab-rules" class="tab-btn px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors text-zinc-400 hover:text-zinc-200">铁律&amp;题库</button>
+      </nav>
+
+      <button id="btn-sound" title="音效开关" class="w-8 h-8 rounded-lg border border-white/[0.07] bg-white/[0.02] flex items-center justify-center text-zinc-400 hover:text-white transition-colors shrink-0">
+        <svg id="sound-on-svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="sound-off-svg" class="w-4 h-4 hidden text-zinc-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 sm:px-5 py-4 pb-10">
+
+    <!-- VIEW 1: ARENA -->
+    <section id="view-arena" class="space-y-3">
+
+      <!-- Unified Telemetry Strip -->
+      <div class="surface rounded-xl grid grid-cols-4 divide-x divide-white/[0.06]">
+        <div class="py-2.5 px-2 text-center">
+          <div class="text-[10px] tracking-wider uppercase text-zinc-500">已训练</div>
+          <div id="stat-total" class="text-sm sm:text-base font-semibold font-mono-num text-zinc-100 mt-0.5">0/20</div>
+        </div>
+        <div class="py-2.5 px-2 text-center">
+          <div class="text-[10px] tracking-wider uppercase text-zinc-500">胜率</div>
+          <div id="stat-winrate" class="text-sm sm:text-base font-semibold font-mono-num text-[#e2c06d] mt-0.5">--%</div>
+        </div>
+        <div class="py-2.5 px-2 text-center">
+          <div class="text-[10px] tracking-wider uppercase text-zinc-500">成功避坑</div>
+          <div id="stat-avoided" class="text-sm sm:text-base font-semibold font-mono-num text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="py-2.5 px-2 text-center">
+          <div class="text-[10px] tracking-wider uppercase text-zinc-500">净收益</div>
+          <div id="stat-pnl" class="text-sm sm:text-base font-semibold font-mono-num text-zinc-200 mt-0.5">0.0%</div>
+        </div>
+      </div>
+
+      <!-- Scenario Control Bar -->
+      <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="scenario-badge" class="px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-[#e2c06d] text-[11px] font-mono-num font-medium shrink-0">01 / 20</span>
+          <span id="scenario-title" class="text-xs sm:text-sm font-medium text-zinc-100 truncate">盲测 #A01 · 未知代码</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer hover:text-zinc-200 transition-colors">
+            <input id="toggle-min5" type="checkbox" checked class="accent-[#e2c06d] rounded bg-zinc-900 border-zinc-700" />
+            <span>最低5元佣金(1500元)</span>
+          </label>
+          <div class="flex items-center gap-1 border border-white/[0.07] rounded-lg p-0.5 bg-white/[0.02]">
+            <button id="btn-prev-sc" class="px-2 py-1 rounded text-[11px] text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors">上一关</button>
+            <button id="btn-next-sc" class="px-2 py-1 rounded text-[11px] text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors">下一关</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Terminal Chart Card -->
+      <div class="surface rounded-2xl overflow-hidden">
+        <!-- Context Telemetry Row inside Chart Header -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-white/[0.06] bg-white/[0.015]">
+          <div class="px-3.5 py-2.5 border-b sm:border-b-0 sm:border-r border-white/[0.05]">
+            <div class="text-[10px] text-zinc-500">进度 · 收盘价</div>
+            <div class="flex items-baseline justify-between mt-0.5">
+              <span id="ctx-day" class="text-[11px] font-mono-num text-zinc-400">信号日 T</span>
+              <span id="ctx-price" class="text-sm font-semibold font-mono-num text-white">138.96</span>
+            </div>
+          </div>
+          <div class="px-3.5 py-2.5 border-b sm:border-b-0 sm:border-r border-white/[0.05]">
+            <div class="text-[10px] text-zinc-500">MA5 乖离率</div>
+            <div id="ctx-bias" class="text-sm font-semibold font-mono-num text-rose-400 mt-0.5">+10.6%</div>
+          </div>
+          <div class="px-3.5 py-2.5 sm:border-r border-white/[0.05]">
+            <div class="text-[10px] text-zinc-500">当日成交额</div>
+            <div id="ctx-amount" class="text-sm font-semibold font-mono-num text-zinc-200 mt-0.5">58.9 亿</div>
+          </div>
+          <div class="px-3.5 py-2.5">
+            <div class="text-[10px] text-zinc-500">市场情绪</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="sentiment-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <span id="ctx-sentiment" class="text-xs font-medium text-zinc-200 truncate">高位分歧</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend & Position Pill -->
+        <div class="px-3.5 pt-3 pb-1 flex items-center justify-between text-[11px]">
+          <div class="flex items-center gap-3 font-mono-num text-zinc-500">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-[1.5px] bg-[#e2c06d] inline-block"></span>MA5</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-[1.5px] bg-sky-400 inline-block"></span>MA10</span>
+            <span id="inspector-ohlc" class="text-zinc-300 hidden sm:inline"></span>
+          </div>
+          <div id="ctx-position-status" class="font-mono-num text-[11px] px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.06] text-zinc-300">空仓待命</div>
+        </div>
+
+        <!-- High-DPI Interactive Canvas -->
+        <div class="relative w-full h-64 sm:h-72 px-2">
+          <canvas id="kline-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+        </div>
+
+        <!-- Mobile OHLC Inspector Footer -->
+        <div class="px-3.5 py-2 border-t border-white/[0.05] flex items-center justify-between text-[11px] font-mono-num text-zinc-500 bg-white/[0.01]">
+          <span>滑动或点击 K 线查看量价明细</span>
+          <span id="inspector-ohlc-mobile" class="text-zinc-300"></span>
+        </div>
+      </div>
+
+      <!-- Execution Deck -->
+      <div id="action-panel" class="surface rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span id="action-prompt" class="text-zinc-400">尾盘集合竞价前，确认你的交易指令</span>
+          <span id="live-pnl-tag" class="font-mono-num text-xs font-semibold hidden">浮动净收益: +0.00%</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button id="btn-buy" class="btn-tap py-3 px-2 rounded-xl bg-gradient-to-b from-rose-500/20 to-rose-600/10 hover:from-rose-500/30 hover:to-rose-600/20 border border-rose-500/40 text-rose-200 font-semibold text-xs sm:text-sm disabled:opacity-30 disabled:pointer-events-none">
+            买入 1 笔
+            <span class="block text-[10px] font-normal text-rose-300/70 mt-0.5">信号日建仓</span>
+          </button>
+          <button id="btn-hold" class="btn-tap py-3 px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-zinc-100 font-semibold text-xs sm:text-sm disabled:opacity-30 disabled:pointer-events-none">
+            <span id="btn-hold-label">空仓观望</span>
+            <span id="btn-hold-sub" class="block text-[10px] font-normal text-zinc-400 mt-0.5">推进下一交易日</span>
+          </button>
+          <button id="btn-sell" class="btn-tap py-3 px-2 rounded-xl bg-gradient-to-b from-emerald-500/20 to-emerald-600/10 hover:from-emerald-500/30 hover:to-emerald-600/20 border border-emerald-500/40 text-emerald-200 font-semibold text-xs sm:text-sm disabled:opacity-30 disabled:pointer-events-none">
+            卖出 / 止损
+            <span class="block text-[10px] font-normal text-emerald-300/70 mt-0.5">锁定盈亏或保命</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Post-Round Attribution Card -->
+      <div id="result-card" class="hidden surface rounded-2xl p-4 sm:p-5 border-[#e2c06d]/30 space-y-3.5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="res-verdict-badge" class="px-2 py-0.5 rounded text-[11px] font-semibold">避坑成功</span>
+              <span id="res-stock-reveal" class="text-xs font-mono-num text-zinc-400">长上影诱多陷阱</span>
+            </div>
+            <h3 id="res-headline" class="text-base font-semibold text-white mt-2">你严格管住了手，躲过后续回撤</h3>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] uppercase tracking-wider text-zinc-500">净收益</div>
+            <div id="res-net-pnl" class="text-lg font-semibold font-mono-num text-emerald-400 mt-0.5">+0.00%</div>
+          </div>
+        </div>
+
+        <div class="surface-subtle rounded-xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium gold-text uppercase tracking-wider">系统复盘归因</span>
+            <span id="res-tag" class="px-2 py-0.5 rounded bg-[#e2c06d]/10 border border-[#e2c06d]/25 text-[#e2c06d] text-[10px] font-mono-num"></span>
+          </div>
+          <p id="res-explanation" class="text-xs sm:text-sm text-zinc-300 leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="btn-poster-arena" class="px-3.5 py-2 rounded-xl bg-[#e2c06d]/10 border border-[#e2c06d]/30 text-[#e2c06d] hover:bg-[#e2c06d]/20 text-xs font-medium transition-colors">生成战绩诊断海报</button>
+          <div class="flex items-center gap-2">
+            <button id="btn-retry-sc" class="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.07] text-xs font-medium text-zinc-200 transition-colors">重刷本关</button>
+            <button id="btn-go-next" class="px-4 py-2 rounded-xl bg-[#e2c06d] hover:bg-[#ebd089] text-zinc-950 text-xs font-semibold transition-colors">下一关 →</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- VIEW 2: MISTAKE LOG -->
+    <section id="view-mistakes" class="hidden space-y-3">
+      <div class="surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">行为偏差与错题档案</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">每次交易决策都会被归因记录，定位你最容易失血的盘面习惯</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-poster-log" class="px-3 py-1.5 rounded-lg bg-[#e2c06d]/10 border border-[#e2c06d]/30 text-[#e2c06d] text-xs font-medium hover:bg-[#e2c06d]/20">生成诊断海报</button>
+          <button id="btn-open-reset" class="px-3 py-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 text-xs hover:text-rose-400">清空</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.09] text-white">全部记录</button>
+        <button data-filter="mistake" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.02] text-zinc-400 hover:text-white">仅看踩坑</button>
+        <button data-filter="good" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.02] text-zinc-400 hover:text-white">避坑/盈利</button>
+      </div>
+
+      <div id="mistake-list" class="space-y-2"></div>
+    </section>
+
+    <!-- VIEW 3: RULES & FEE CALCULATOR & MUSE IMPORTER -->
+    <section id="view-rules" class="hidden space-y-3">
+      <div class="surface rounded-2xl p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Muse 真实历史题库管理</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">支持粘贴 Muse 导出的 JSON 数据包，持续扩充你的实战题库</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-open-import" class="px-3 py-1.5 rounded-lg bg-[#e2c06d] hover:bg-[#ebd089] text-xs font-semibold text-zinc-950">导入 JSON</button>
+            <button id="btn-reset-bank" class="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-xs text-zinc-300">恢复内置 20 关</button>
+          </div>
+        </div>
+        <div class="text-[11px] font-mono-num text-zinc-400">当前题库总数：<span id="bank-count" class="gold-text font-semibold">20</span> 关（前 5 关免费体验，第 6 关起需口令解锁）</div>
+      </div>
+
+      <div class="surface rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">小资金摩擦成本测算器（免五 vs 最低 5 元）</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">算清每笔短线出手需要涨多少才能回本，杜绝无效刷单</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">单笔买入金额 (元)</label>
+            <input id="calc-amount" type="number" min="100" max="100000" step="100" value="1500" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono-num text-sm focus:outline-none focus:border-[#e2c06d]" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">佣金费率 (默认万1 = 0.0001)</label>
+            <input id="calc-rate" type="number" min="0.00005" max="0.003" step="0.00005" value="0.0001" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono-num text-sm focus:outline-none focus:border-[#e2c06d]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <div class="surface-subtle rounded-xl p-3 border-rose-500/20">
+            <div class="text-[11px] text-rose-400 font-medium">不免五（最低各5元 + 印花税）</div>
+            <div id="calc-min5-cost" class="text-lg font-semibold font-mono-num text-white mt-1">10.75 元</div>
+            <div id="calc-min5-pct" class="text-xs font-mono-num text-rose-300/90 mt-0.5">先涨 +0.72% 才保本</div>
+          </div>
+          <div class="surface-subtle rounded-xl p-3 border-emerald-500/20">
+            <div class="text-[11px] text-emerald-400 font-medium">免五（纯按费率 + 印花税）</div>
+            <div id="calc-free5-cost" class="text-lg font-semibold font-mono-num text-white mt-1">1.05 元</div>
+            <div id="calc-free5-pct" class="text-xs font-mono-num text-emerald-300/90 mt-0.5">先涨 +0.07% 即保本</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="surface rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-semibold text-white">短线纪律核心准则</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300 leading-relaxed">
+          <div class="p-3 rounded-xl surface-subtle">
+            <span class="text-rose-400 font-medium block mb-0.5">01 · 乖离红线</span>股价高于 MA5 超过 <span class="font-mono-num text-white">+6%</span> 绝不硬追，宁可踏空不接最后一棒。
+          </div>
+          <div class="p-3 rounded-xl surface-subtle">
+            <span class="gold-text font-medium block mb-0.5">02 · 形态与板块共振</span>单看“回踩 MA5”没有胜率优势，必须叠加主线资金连续确认。
+          </div>
+          <div class="p-3 rounded-xl surface-subtle">
+            <span class="text-emerald-400 font-medium block mb-0.5">03 · 大盘红灯空仓</span>情绪冰点或退潮期，空仓本身就是跑赢绝大多数人的操作。
+          </div>
+          <div class="p-3 rounded-xl surface-subtle">
+            <span class="text-sky-400 font-medium block mb-0.5">04 · 小资金集中开火</span>如果不免五，每次出手单票集中，避免高频刷单损耗本金。
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal 1: Reset Confirmation -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-semibold text-white">确认清空全部盲测记录？</h3>
+      <p class="text-xs text-zinc-400 leading-relaxed">清空后你的错题本、胜率和累计净收益将重置为初始状态，内置关卡不受影响。</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-reset" class="px-3.5 py-2 rounded-xl bg-white/[0.06] text-xs text-zinc-200 hover:bg-white/[0.1]">取消</button>
+        <button id="btn-confirm-reset" class="px-3.5 py-2 rounded-xl bg-rose-600 text-xs font-semibold text-white hover:bg-rose-500">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Passcode Unlock Paywall -->
+  <div id="unlock-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="surface rounded-2xl max-w-sm w-full p-5 space-y-4 gold-border">
+      <div class="space-y-1">
+        <span class="px-2 py-0.5 rounded bg-[#e2c06d]/15 text-[#e2c06d] text-[10px] font-mono-num font-semibold tracking-wider">PRO · 完整实战剧本库</span>
+        <h3 class="text-base font-semibold text-white pt-1.5">解锁全部 20 关真实历史题库</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">前 5 关为免费体验。输入授权口令即可永久解锁后续全部 Muse 真实历史剧本。</p>
+      </div>
+      <div class="space-y-2">
+        <input id="unlock-input" type="text" placeholder="输入口令（测试口令: QUANT2027）" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/[0.12] text-white font-mono-num text-xs focus:outline-none focus:border-[#e2c06d] uppercase" />
+        <div id="unlock-error" class="hidden text-[11px] text-rose-400">口令无效，请核对后重试（测试口令：QUANT2027）</div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-close-unlock" class="px-3.5 py-2 rounded-xl bg-white/[0.06] text-xs text-zinc-200 hover:bg-white/[0.1]">返回</button>
+        <button id="btn-submit-unlock" class="px-4 py-2 rounded-xl bg-[#e2c06d] hover:bg-[#ebd089] text-zinc-950 text-xs font-semibold">立即解锁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Shareable Diagnosis Poster -->
+  <div id="poster-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="surface rounded-2xl max-w-md w-full p-4 space-y-3 gold-border max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white">交易性格诊断报告</h3>
+        <button id="btn-close-poster" class="text-zinc-400 hover:text-white p-1">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="rounded-xl overflow-hidden border border-white/[0.08] bg-[#05070b] flex justify-center">
+        <canvas id="poster-canvas" width="600" height="820" class="max-w-full h-auto"></canvas>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] text-zinc-500">手机端可长按保存，或点击下载</span>
+        <button id="btn-download-poster" class="px-4 py-2 rounded-xl bg-[#e2c06d] hover:bg-[#ebd089] text-xs font-semibold text-zinc-950 shrink-0">保存海报 PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Muse JSON Importer -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="surface rounded-2xl max-w-lg w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">导入 Muse 导出的 JSON 题库</h3>
+        <button id="btn-close-import" class="text-zinc-400 hover:text-white p-1">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400">将 Muse 生成的 JSON 数组粘贴到下方，系统会自动校验并追加到当前题库。</p>
+      <textarea id="import-textarea" rows="7" placeholder='[{"id":21,"code":"盲测 #A21","revealName":"...","candles":[...]}]' class="w-full p-3 rounded-xl bg-black/50 border border-white/[0.1] text-zinc-200 font-mono-num text-[11px] focus:outline-none focus:border-[#e2c06d]"></textarea>
+      <div id="import-msg" class="hidden text-xs"></div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-import" class="px-3.5 py-2 rounded-xl bg-white/[0.06] text-xs text-zinc-200 hover:bg-white/[0.1]">取消</button>
+        <button id="btn-confirm-import" class="px-4 py-2 rounded-xl bg-[#e2c06d] hover:bg-[#ebd089] text-xs font-semibold text-zinc-950">校验并导入</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SCENARIOS = [
+  {
+    "id": 1,
+    "code": "盲测 #A01 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "58.9 亿",
+    "sentiment": "🟡 高位分歧",
+    "bias": "+10.6%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+10.6%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的1.4倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        139.41,
+        139.51,
+        122.18,
+        122.41,
+        45.87
+      ],
+      [
+        122.24,
+        135.18,
+        116.91,
+        130.96,
+        52.81
+      ],
+      [
+        130.96,
+        133.9,
+        124.91,
+        127.8,
+        45.15
+      ],
+      [
+        124.54,
+        131.41,
+        121.9,
+        128.01,
+        31.98
+      ],
+      [
+        124.38,
+        125.38,
+        116.45,
+        117.85,
+        34.76
+      ],
+      [
+        110.0,
+        116.52,
+        106.5,
+        112.11,
+        28.33
+      ],
+      [
+        114.79,
+        126.95,
+        113.82,
+        124.9,
+        35.49
+      ],
+      [
+        121.13,
+        122.95,
+        115.03,
+        116.4,
+        32.61
+      ],
+      [
+        115.88,
+        119.09,
+        114.33,
+        116.16,
+        24.45
+      ],
+      [
+        120.88,
+        131.5,
+        119.92,
+        123.65,
+        59.76
+      ],
+      [
+        126.0,
+        133.68,
+        124.05,
+        133.16,
+        52.58
+      ],
+      [
+        133.0,
+        144.28,
+        130.05,
+        138.96,
+        58.86
+      ],
+      [
+        136.0,
+        153.94,
+        136.0,
+        141.07,
+        65.61
+      ],
+      [
+        139.63,
+        142.48,
+        135.8,
+        138.5,
+        45.52
+      ],
+      [
+        139.99,
+        141.0,
+        130.38,
+        134.4,
+        46.05
+      ],
+      [
+        132.8,
+        133.47,
+        125.2,
+        126.82,
+        32.86
+      ]
+    ]
+  },
+  {
+    "id": 2,
+    "code": "盲测 #A02 · 未知代码",
+    "revealName": "窄幅整理后突破",
+    "amount": "10.8 亿",
+    "sentiment": "🟢 主线发酵",
+    "bias": "+3.1%",
+    "idealAction": "buy",
+    "tag": "平台突破",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨4.8%，成交额约为近5日均额的1.8倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+3.1%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        13.33,
+        13.57,
+        12.85,
+        12.93,
+        11.71
+      ],
+      [
+        13.15,
+        13.29,
+        12.72,
+        13.17,
+        8.44
+      ],
+      [
+        13.2,
+        13.46,
+        13.1,
+        13.37,
+        8.98
+      ],
+      [
+        13.29,
+        13.67,
+        13.2,
+        13.28,
+        9.19
+      ],
+      [
+        13.08,
+        13.72,
+        13.03,
+        13.64,
+        12.17
+      ],
+      [
+        13.5,
+        13.85,
+        13.45,
+        13.72,
+        9.1
+      ],
+      [
+        13.65,
+        13.67,
+        13.23,
+        13.27,
+        7.99
+      ],
+      [
+        13.48,
+        13.58,
+        13.21,
+        13.41,
+        5.88
+      ],
+      [
+        13.34,
+        13.44,
+        13.08,
+        13.14,
+        6.34
+      ],
+      [
+        13.19,
+        13.3,
+        12.84,
+        13.01,
+        5.43
+      ],
+      [
+        13.05,
+        13.16,
+        12.92,
+        13.04,
+        4.05
+      ],
+      [
+        13.3,
+        13.68,
+        13.22,
+        13.67,
+        10.75
+      ],
+      [
+        13.51,
+        14.33,
+        13.42,
+        14.0,
+        13.21
+      ],
+      [
+        14.02,
+        15.09,
+        14.02,
+        14.81,
+        22.68
+      ],
+      [
+        14.8,
+        15.25,
+        14.66,
+        15.17,
+        19.84
+      ],
+      [
+        15.24,
+        15.5,
+        15.1,
+        15.43,
+        20.77
+      ]
+    ]
+  },
+  {
+    "id": 3,
+    "code": "盲测 #A03 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "6.9 亿",
+    "sentiment": "🔴 板块退潮",
+    "bias": "+6.3%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+6.3%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的2.2倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        11.59,
+        12.13,
+        11.55,
+        12.06,
+        2.72
+      ],
+      [
+        12.14,
+        12.3,
+        11.86,
+        11.93,
+        2.53
+      ],
+      [
+        12.55,
+        12.75,
+        12.32,
+        12.43,
+        5.79
+      ],
+      [
+        12.54,
+        13.18,
+        12.42,
+        12.81,
+        5.81
+      ],
+      [
+        12.8,
+        12.8,
+        12.26,
+        12.3,
+        3.1
+      ],
+      [
+        12.4,
+        12.44,
+        12.06,
+        12.21,
+        2.42
+      ],
+      [
+        12.25,
+        12.75,
+        12.16,
+        12.7,
+        3.18
+      ],
+      [
+        12.7,
+        13.25,
+        12.64,
+        13.01,
+        2.88
+      ],
+      [
+        12.99,
+        13.23,
+        12.89,
+        12.99,
+        3.14
+      ],
+      [
+        12.86,
+        13.05,
+        12.71,
+        12.79,
+        1.75
+      ],
+      [
+        12.91,
+        13.89,
+        12.87,
+        13.78,
+        4.84
+      ],
+      [
+        14.1,
+        14.95,
+        13.93,
+        14.2,
+        6.91
+      ],
+      [
+        14.05,
+        14.23,
+        13.43,
+        13.48,
+        4.07
+      ],
+      [
+        13.73,
+        14.45,
+        13.48,
+        14.26,
+        6.87
+      ],
+      [
+        14.43,
+        14.44,
+        12.78,
+        12.81,
+        7.93
+      ],
+      [
+        12.2,
+        12.89,
+        12.05,
+        12.24,
+        4.79
+      ]
+    ]
+  },
+  {
+    "id": 4,
+    "code": "盲测 #A04 · 未知代码",
+    "revealName": "弱转强放量启动",
+    "amount": "3.4 亿",
+    "sentiment": "🟢 主线发酵",
+    "bias": "+2.6%",
+    "idealAction": "buy",
+    "tag": "弱转强",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨3.9%，成交额约为近5日均额的2.4倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+2.6%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        37.15,
+        37.58,
+        36.66,
+        37.55,
+        1.29
+      ],
+      [
+        37.44,
+        38.01,
+        37.18,
+        37.67,
+        1.14
+      ],
+      [
+        37.7,
+        38.61,
+        37.55,
+        38.18,
+        1.89
+      ],
+      [
+        38.12,
+        38.31,
+        37.95,
+        38.16,
+        1.1
+      ],
+      [
+        38.16,
+        38.5,
+        37.97,
+        38.0,
+        1.16
+      ],
+      [
+        37.95,
+        38.86,
+        37.83,
+        38.79,
+        1.99
+      ],
+      [
+        38.83,
+        39.12,
+        38.32,
+        38.94,
+        1.7
+      ],
+      [
+        38.88,
+        38.95,
+        38.18,
+        38.55,
+        1.48
+      ],
+      [
+        38.5,
+        38.9,
+        38.3,
+        38.43,
+        1.17
+      ],
+      [
+        38.38,
+        38.92,
+        38.27,
+        38.55,
+        1.28
+      ],
+      [
+        38.58,
+        39.05,
+        38.18,
+        38.18,
+        1.29
+      ],
+      [
+        38.22,
+        39.8,
+        38.07,
+        39.68,
+        3.39
+      ],
+      [
+        39.83,
+        39.92,
+        39.22,
+        39.5,
+        2.53
+      ],
+      [
+        39.52,
+        40.27,
+        39.52,
+        39.72,
+        2.96
+      ],
+      [
+        39.72,
+        40.7,
+        39.52,
+        40.38,
+        3.21
+      ],
+      [
+        40.5,
+        43.29,
+        40.49,
+        42.97,
+        8.64
+      ]
+    ]
+  },
+  {
+    "id": 5,
+    "code": "盲测 #A05 · 未知代码",
+    "revealName": "弱转强放量启动",
+    "amount": "12.1 亿",
+    "sentiment": "🟢 主线发酵",
+    "bias": "+2.8%",
+    "idealAction": "buy",
+    "tag": "弱转强",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨3.0%，成交额约为近5日均额的1.5倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+2.8%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        14.27,
+        14.77,
+        14.2,
+        14.66,
+        7.24
+      ],
+      [
+        14.54,
+        15.0,
+        14.41,
+        14.93,
+        10.16
+      ],
+      [
+        14.94,
+        15.43,
+        14.91,
+        14.93,
+        11.81
+      ],
+      [
+        15.16,
+        15.21,
+        14.69,
+        14.81,
+        8.8
+      ],
+      [
+        14.86,
+        14.9,
+        14.38,
+        14.49,
+        7.14
+      ],
+      [
+        14.71,
+        14.71,
+        14.22,
+        14.23,
+        5.88
+      ],
+      [
+        14.24,
+        14.43,
+        14.16,
+        14.22,
+        5.3
+      ],
+      [
+        14.59,
+        15.03,
+        14.54,
+        15.03,
+        10.16
+      ],
+      [
+        14.85,
+        15.07,
+        14.7,
+        14.84,
+        7.14
+      ],
+      [
+        14.97,
+        15.09,
+        14.77,
+        14.79,
+        7.66
+      ],
+      [
+        14.64,
+        15.17,
+        14.59,
+        14.99,
+        9.49
+      ],
+      [
+        15.12,
+        15.46,
+        14.94,
+        15.44,
+        12.07
+      ],
+      [
+        15.59,
+        15.9,
+        15.39,
+        15.44,
+        15.23
+      ],
+      [
+        15.45,
+        15.57,
+        15.25,
+        15.42,
+        8.7
+      ],
+      [
+        15.42,
+        15.7,
+        15.34,
+        15.63,
+        9.38
+      ],
+      [
+        15.63,
+        17.02,
+        15.62,
+        16.74,
+        29.08
+      ]
+    ]
+  },
+  {
+    "id": 6,
+    "code": "盲测 #A06 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "24.8 亿",
+    "sentiment": "🔴 板块退潮",
+    "bias": "+10.5%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+10.5%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的7.3倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        2.97,
+        2.97,
+        2.86,
+        2.87,
+        1.94
+      ],
+      [
+        2.87,
+        2.89,
+        2.82,
+        2.85,
+        1.76
+      ],
+      [
+        2.85,
+        2.88,
+        2.81,
+        2.88,
+        1.43
+      ],
+      [
+        2.87,
+        2.89,
+        2.84,
+        2.87,
+        1.31
+      ],
+      [
+        2.86,
+        2.89,
+        2.82,
+        2.85,
+        1.82
+      ],
+      [
+        2.84,
+        2.86,
+        2.82,
+        2.84,
+        1.0
+      ],
+      [
+        2.83,
+        2.89,
+        2.81,
+        2.89,
+        1.63
+      ],
+      [
+        2.87,
+        2.91,
+        2.85,
+        2.9,
+        1.53
+      ],
+      [
+        2.9,
+        2.99,
+        2.89,
+        2.94,
+        2.4
+      ],
+      [
+        2.96,
+        3.23,
+        2.93,
+        3.23,
+        5.98
+      ],
+      [
+        3.45,
+        3.55,
+        3.36,
+        3.55,
+        5.49
+      ],
+      [
+        3.75,
+        3.91,
+        3.53,
+        3.58,
+        24.75
+      ],
+      [
+        3.44,
+        3.51,
+        3.22,
+        3.22,
+        14.14
+      ],
+      [
+        3.25,
+        3.38,
+        3.19,
+        3.28,
+        8.57
+      ],
+      [
+        3.24,
+        3.25,
+        3.07,
+        3.13,
+        7.61
+      ],
+      [
+        3.1,
+        3.13,
+        3.06,
+        3.11,
+        4.33
+      ]
+    ]
+  },
+  {
+    "id": 7,
+    "code": "盲测 #A07 · 未知代码",
+    "revealName": "高位放量滞涨陷阱",
+    "amount": "47.3 亿",
+    "sentiment": "🔴 板块退潮",
+    "bias": "+10.1%",
+    "idealAction": "avoid",
+    "tag": "放量滞涨",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+10.1%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的7.1倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        3.65,
+        3.74,
+        3.64,
+        3.73,
+        5.12
+      ],
+      [
+        3.74,
+        3.86,
+        3.72,
+        3.83,
+        7.22
+      ],
+      [
+        3.8,
+        4.0,
+        3.77,
+        3.96,
+        10.02
+      ],
+      [
+        3.94,
+        3.98,
+        3.82,
+        3.84,
+        8.75
+      ],
+      [
+        3.77,
+        3.9,
+        3.76,
+        3.84,
+        5.98
+      ],
+      [
+        3.88,
+        3.98,
+        3.87,
+        3.9,
+        6.73
+      ],
+      [
+        3.91,
+        3.96,
+        3.88,
+        3.95,
+        5.15
+      ],
+      [
+        3.91,
+        3.99,
+        3.88,
+        3.9,
+        6.35
+      ],
+      [
+        3.9,
+        3.98,
+        3.84,
+        3.9,
+        6.34
+      ],
+      [
+        3.93,
+        4.01,
+        3.81,
+        4.0,
+        7.75
+      ],
+      [
+        4.07,
+        4.42,
+        4.07,
+        4.42,
+        7.65
+      ],
+      [
+        4.74,
+        4.83,
+        4.47,
+        4.58,
+        47.29
+      ],
+      [
+        4.44,
+        4.49,
+        4.11,
+        4.17,
+        28.77
+      ],
+      [
+        4.1,
+        4.28,
+        4.04,
+        4.09,
+        18.91
+      ],
+      [
+        4.08,
+        4.28,
+        4.07,
+        4.15,
+        14.88
+      ],
+      [
+        4.08,
+        4.15,
+        3.98,
+        4.02,
+        13.66
+      ]
+    ]
+  },
+  {
+    "id": 8,
+    "code": "盲测 #A08 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "49.4 亿",
+    "sentiment": "🟡 高位分歧",
+    "bias": "+10.1%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+10.1%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的1.7倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        125.0,
+        128.96,
+        120.0,
+        120.96,
+        31.92
+      ],
+      [
+        121.66,
+        129.66,
+        121.66,
+        125.78,
+        33.11
+      ],
+      [
+        123.58,
+        132.7,
+        122.0,
+        131.0,
+        33.04
+      ],
+      [
+        133.89,
+        142.0,
+        130.33,
+        140.0,
+        48.12
+      ],
+      [
+        139.48,
+        139.48,
+        134.19,
+        135.08,
+        27.21
+      ],
+      [
+        135.0,
+        136.6,
+        129.63,
+        133.21,
+        23.36
+      ],
+      [
+        131.0,
+        141.82,
+        130.81,
+        139.52,
+        29.12
+      ],
+      [
+        142.0,
+        147.0,
+        138.19,
+        140.58,
+        26.81
+      ],
+      [
+        139.04,
+        140.12,
+        134.04,
+        139.76,
+        23.57
+      ],
+      [
+        137.48,
+        145.85,
+        137.1,
+        142.85,
+        26.33
+      ],
+      [
+        141.58,
+        156.28,
+        138.0,
+        153.88,
+        37.78
+      ],
+      [
+        154.0,
+        166.5,
+        154.0,
+        163.0,
+        49.39
+      ],
+      [
+        160.62,
+        162.0,
+        153.75,
+        154.52,
+        34.75
+      ],
+      [
+        153.1,
+        160.03,
+        149.33,
+        155.1,
+        29.05
+      ],
+      [
+        153.0,
+        153.07,
+        135.25,
+        135.5,
+        40.67
+      ],
+      [
+        139.3,
+        142.16,
+        135.28,
+        139.96,
+        24.2
+      ]
+    ]
+  },
+  {
+    "id": 9,
+    "code": "盲测 #A09 · 未知代码",
+    "revealName": "弱转强放量启动",
+    "amount": "35.4 亿",
+    "sentiment": "🟡 分歧转强",
+    "bias": "+3.4%",
+    "idealAction": "buy",
+    "tag": "弱转强",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨4.4%，成交额约为近5日均额的2.0倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+3.4%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        61.57,
+        61.67,
+        59.46,
+        59.46,
+        24.26
+      ],
+      [
+        58.22,
+        58.4,
+        55.62,
+        55.69,
+        26.09
+      ],
+      [
+        56.74,
+        58.45,
+        55.62,
+        58.02,
+        20.46
+      ],
+      [
+        58.02,
+        60.18,
+        57.96,
+        59.5,
+        24.07
+      ],
+      [
+        59.41,
+        60.05,
+        57.56,
+        57.92,
+        17.31
+      ],
+      [
+        56.97,
+        58.0,
+        56.29,
+        57.35,
+        14.82
+      ],
+      [
+        56.01,
+        57.2,
+        55.32,
+        56.66,
+        16.43
+      ],
+      [
+        56.46,
+        57.71,
+        55.97,
+        56.04,
+        13.3
+      ],
+      [
+        57.39,
+        58.82,
+        57.08,
+        58.44,
+        26.96
+      ],
+      [
+        57.97,
+        58.33,
+        56.22,
+        56.61,
+        17.21
+      ],
+      [
+        57.08,
+        57.96,
+        56.69,
+        56.9,
+        14.22
+      ],
+      [
+        57.33,
+        59.95,
+        57.29,
+        59.43,
+        35.43
+      ],
+      [
+        60.62,
+        63.06,
+        59.82,
+        62.64,
+        43.54
+      ],
+      [
+        61.46,
+        65.62,
+        61.26,
+        65.03,
+        68.4
+      ],
+      [
+        65.73,
+        69.16,
+        65.24,
+        67.46,
+        79.21
+      ],
+      [
+        65.96,
+        70.15,
+        65.77,
+        68.3,
+        72.28
+      ]
+    ]
+  },
+  {
+    "id": 10,
+    "code": "盲测 #A10 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "15.5 亿",
+    "sentiment": "🟡 高位分歧",
+    "bias": "+12.6%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+12.6%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的2.9倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        40.6,
+        42.43,
+        39.22,
+        39.69,
+        5.09
+      ],
+      [
+        40.47,
+        40.6,
+        38.28,
+        39.23,
+        4.59
+      ],
+      [
+        39.31,
+        39.63,
+        38.12,
+        38.88,
+        3.73
+      ],
+      [
+        37.78,
+        38.0,
+        35.48,
+        35.59,
+        4.14
+      ],
+      [
+        34.71,
+        37.99,
+        34.2,
+        37.42,
+        5.91
+      ],
+      [
+        40.0,
+        41.16,
+        38.1,
+        38.17,
+        7.59
+      ],
+      [
+        37.3,
+        39.77,
+        36.24,
+        36.24,
+        5.2
+      ],
+      [
+        37.0,
+        37.69,
+        35.3,
+        36.01,
+        3.86
+      ],
+      [
+        36.1,
+        39.61,
+        36.1,
+        39.61,
+        3.92
+      ],
+      [
+        42.55,
+        43.57,
+        42.13,
+        43.57,
+        3.45
+      ],
+      [
+        45.72,
+        47.93,
+        44.72,
+        47.93,
+        10.35
+      ],
+      [
+        47.91,
+        50.68,
+        47.19,
+        48.6,
+        15.54
+      ],
+      [
+        49.41,
+        49.7,
+        47.9,
+        48.54,
+        7.8
+      ],
+      [
+        48.55,
+        49.99,
+        44.99,
+        45.05,
+        8.35
+      ],
+      [
+        44.13,
+        45.56,
+        41.11,
+        41.73,
+        5.8
+      ],
+      [
+        42.5,
+        45.32,
+        41.29,
+        44.36,
+        7.02
+      ]
+    ]
+  },
+  {
+    "id": 11,
+    "code": "盲测 #A11 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "43.0 亿",
+    "sentiment": "🔴 板块退潮",
+    "bias": "+12.0%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+12.0%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的1.9倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        46.12,
+        49.61,
+        45.56,
+        47.96,
+        18.83
+      ],
+      [
+        47.31,
+        50.85,
+        47.24,
+        50.84,
+        19.97
+      ],
+      [
+        51.81,
+        51.89,
+        49.41,
+        49.51,
+        21.03
+      ],
+      [
+        49.81,
+        51.21,
+        46.92,
+        47.8,
+        19.38
+      ],
+      [
+        47.32,
+        51.2,
+        46.9,
+        50.05,
+        15.96
+      ],
+      [
+        49.48,
+        51.27,
+        48.21,
+        50.87,
+        13.54
+      ],
+      [
+        50.8,
+        54.61,
+        50.41,
+        53.92,
+        17.63
+      ],
+      [
+        55.61,
+        59.33,
+        52.76,
+        52.89,
+        27.59
+      ],
+      [
+        53.7,
+        57.96,
+        53.7,
+        57.28,
+        22.25
+      ],
+      [
+        60.81,
+        63.03,
+        60.81,
+        63.03,
+        5.66
+      ],
+      [
+        65.18,
+        65.18,
+        59.86,
+        64.16,
+        37.84
+      ],
+      [
+        65.22,
+        70.6,
+        64.16,
+        68.51,
+        42.99
+      ],
+      [
+        70.58,
+        70.58,
+        66.18,
+        69.31,
+        33.92
+      ],
+      [
+        68.81,
+        69.13,
+        64.61,
+        66.42,
+        27.85
+      ],
+      [
+        65.36,
+        66.42,
+        61.41,
+        61.86,
+        21.78
+      ],
+      [
+        61.8,
+        63.22,
+        59.54,
+        61.82,
+        17.14
+      ]
+    ]
+  },
+  {
+    "id": 12,
+    "code": "盲测 #A12 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "34.7 亿",
+    "sentiment": "🔴 板块退潮",
+    "bias": "+10.9%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+10.9%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的2.4倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        15.45,
+        15.51,
+        15.22,
+        15.29,
+        2.79
+      ],
+      [
+        15.4,
+        15.55,
+        15.22,
+        15.38,
+        2.45
+      ],
+      [
+        15.22,
+        15.82,
+        15.22,
+        15.76,
+        3.78
+      ],
+      [
+        15.82,
+        16.07,
+        15.73,
+        15.83,
+        3.43
+      ],
+      [
+        15.52,
+        15.6,
+        15.23,
+        15.52,
+        3.09
+      ],
+      [
+        16.0,
+        17.1,
+        15.9,
+        17.1,
+        6.69
+      ],
+      [
+        17.1,
+        17.18,
+        16.66,
+        16.77,
+        11.0
+      ],
+      [
+        16.75,
+        17.02,
+        16.42,
+        16.6,
+        5.51
+      ],
+      [
+        16.6,
+        16.77,
+        16.36,
+        16.59,
+        4.59
+      ],
+      [
+        18.28,
+        18.28,
+        17.75,
+        18.28,
+        27.6
+      ],
+      [
+        19.18,
+        20.14,
+        18.92,
+        20.14,
+        23.02
+      ],
+      [
+        20.72,
+        21.57,
+        18.1,
+        20.4,
+        34.68
+      ],
+      [
+        19.55,
+        21.24,
+        18.42,
+        19.52,
+        24.05
+      ],
+      [
+        18.6,
+        18.82,
+        18.04,
+        18.46,
+        13.28
+      ],
+      [
+        20.27,
+        20.27,
+        18.65,
+        18.93,
+        21.61
+      ],
+      [
+        17.71,
+        17.94,
+        17.22,
+        17.61,
+        11.6
+      ]
+    ]
+  },
+  {
+    "id": 13,
+    "code": "盲测 #A13 · 未知代码",
+    "revealName": "量价齐升主升启动",
+    "amount": "33.2 亿",
+    "sentiment": "🟢 主线发酵",
+    "bias": "+2.4%",
+    "idealAction": "buy",
+    "tag": "顺势共振",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨3.2%，成交额约为近5日均额的1.5倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+2.4%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        74.46,
+        74.46,
+        72.93,
+        73.39,
+        11.53
+      ],
+      [
+        74.6,
+        76.54,
+        74.37,
+        75.07,
+        20.24
+      ],
+      [
+        74.69,
+        77.37,
+        73.9,
+        77.29,
+        22.06
+      ],
+      [
+        77.29,
+        78.9,
+        76.7,
+        78.02,
+        22.0
+      ],
+      [
+        79.69,
+        80.37,
+        78.07,
+        78.33,
+        21.82
+      ],
+      [
+        77.69,
+        78.91,
+        77.41,
+        78.12,
+        14.88
+      ],
+      [
+        77.69,
+        78.58,
+        76.62,
+        77.36,
+        16.51
+      ],
+      [
+        77.36,
+        81.18,
+        77.3,
+        78.35,
+        33.81
+      ],
+      [
+        78.35,
+        80.99,
+        78.35,
+        79.14,
+        25.29
+      ],
+      [
+        78.94,
+        80.49,
+        78.59,
+        79.87,
+        17.46
+      ],
+      [
+        79.76,
+        79.87,
+        77.15,
+        78.95,
+        19.85
+      ],
+      [
+        78.47,
+        81.69,
+        78.1,
+        81.48,
+        33.24
+      ],
+      [
+        80.85,
+        85.01,
+        80.5,
+        83.69,
+        36.48
+      ],
+      [
+        85.69,
+        92.09,
+        85.69,
+        88.69,
+        76.96
+      ],
+      [
+        87.21,
+        88.48,
+        84.98,
+        87.09,
+        42.04
+      ],
+      [
+        87.79,
+        91.19,
+        87.79,
+        90.0,
+        41.07
+      ]
+    ]
+  },
+  {
+    "id": 14,
+    "code": "盲测 #A14 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "24.5 亿",
+    "sentiment": "🟡 高位分歧",
+    "bias": "+11.4%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+11.4%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的2.4倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        5.14,
+        5.61,
+        5.13,
+        5.61,
+        5.22
+      ],
+      [
+        5.73,
+        6.16,
+        5.61,
+        5.84,
+        12.78
+      ],
+      [
+        5.61,
+        5.82,
+        5.54,
+        5.58,
+        7.14
+      ],
+      [
+        5.56,
+        5.83,
+        5.54,
+        5.7,
+        6.43
+      ],
+      [
+        5.8,
+        6.06,
+        5.74,
+        5.91,
+        7.79
+      ],
+      [
+        5.76,
+        5.81,
+        5.57,
+        5.78,
+        5.21
+      ],
+      [
+        5.78,
+        6.12,
+        5.66,
+        5.98,
+        7.49
+      ],
+      [
+        5.98,
+        6.18,
+        5.85,
+        6.07,
+        7.33
+      ],
+      [
+        5.98,
+        6.43,
+        5.71,
+        6.2,
+        8.63
+      ],
+      [
+        6.29,
+        6.82,
+        6.29,
+        6.74,
+        14.82
+      ],
+      [
+        6.48,
+        7.42,
+        6.43,
+        7.42,
+        13.8
+      ],
+      [
+        7.48,
+        7.97,
+        7.2,
+        7.58,
+        24.5
+      ],
+      [
+        7.28,
+        7.34,
+        6.91,
+        6.95,
+        13.09
+      ],
+      [
+        6.87,
+        7.48,
+        6.6,
+        7.19,
+        12.36
+      ],
+      [
+        7.19,
+        7.26,
+        6.98,
+        7.05,
+        10.79
+      ],
+      [
+        6.98,
+        7.03,
+        6.77,
+        6.85,
+        7.13
+      ]
+    ]
+  },
+  {
+    "id": 15,
+    "code": "盲测 #A15 · 未知代码",
+    "revealName": "弱转强放量启动",
+    "amount": "8.5 亿",
+    "sentiment": "🟡 分歧转强",
+    "bias": "+1.9%",
+    "idealAction": "buy",
+    "tag": "弱转强",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨3.3%，成交额约为近5日均额的1.6倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+1.9%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        12.9,
+        13.55,
+        12.83,
+        13.19,
+        6.27
+      ],
+      [
+        13.33,
+        13.35,
+        12.87,
+        12.92,
+        5.14
+      ],
+      [
+        12.89,
+        13.38,
+        12.73,
+        13.31,
+        6.25
+      ],
+      [
+        13.26,
+        13.49,
+        13.0,
+        13.07,
+        4.81
+      ],
+      [
+        13.28,
+        13.85,
+        13.28,
+        13.35,
+        8.95
+      ],
+      [
+        13.36,
+        13.4,
+        13.02,
+        13.12,
+        4.62
+      ],
+      [
+        13.08,
+        13.68,
+        13.08,
+        13.62,
+        5.5
+      ],
+      [
+        13.5,
+        13.56,
+        13.26,
+        13.43,
+        4.11
+      ],
+      [
+        13.42,
+        14.0,
+        13.37,
+        13.58,
+        6.67
+      ],
+      [
+        13.63,
+        13.93,
+        13.41,
+        13.78,
+        5.41
+      ],
+      [
+        13.74,
+        13.92,
+        13.33,
+        13.45,
+        4.72
+      ],
+      [
+        13.28,
+        14.08,
+        13.1,
+        13.89,
+        8.47
+      ],
+      [
+        13.89,
+        15.02,
+        13.85,
+        14.83,
+        15.48
+      ],
+      [
+        14.7,
+        15.33,
+        14.64,
+        15.03,
+        14.89
+      ],
+      [
+        15.3,
+        16.15,
+        15.2,
+        15.52,
+        17.59
+      ],
+      [
+        15.48,
+        15.88,
+        15.39,
+        15.61,
+        9.88
+      ]
+    ]
+  },
+  {
+    "id": 16,
+    "code": "盲测 #A16 · 未知代码",
+    "revealName": "长上影诱多陷阱",
+    "amount": "60.5 亿",
+    "sentiment": "🟡 高位分歧",
+    "bias": "+8.4%",
+    "idealAction": "avoid",
+    "tag": "乖离过大",
+    "historyCount": 12,
+    "explanation": "信号日MA5乖离已达+8.4%，远超6%不追线，短线获利盘兑现压力大。成交额放大至近5日均额的3.1倍却未能形成低乖离的健康承接，高位追入容易被回落套住，应空仓等待回踩。",
+    "candles": [
+      [
+        19.5,
+        19.97,
+        19.2,
+        19.9,
+        7.18
+      ],
+      [
+        19.72,
+        20.65,
+        19.69,
+        20.62,
+        9.74
+      ],
+      [
+        20.4,
+        22.69,
+        20.34,
+        22.69,
+        21.71
+      ],
+      [
+        21.83,
+        22.2,
+        21.11,
+        21.18,
+        20.44
+      ],
+      [
+        21.33,
+        21.49,
+        20.58,
+        21.0,
+        15.41
+      ],
+      [
+        21.1,
+        21.79,
+        21.04,
+        21.14,
+        14.78
+      ],
+      [
+        21.14,
+        21.9,
+        20.9,
+        20.96,
+        12.41
+      ],
+      [
+        21.04,
+        22.8,
+        20.7,
+        22.43,
+        20.39
+      ],
+      [
+        22.2,
+        22.25,
+        21.16,
+        21.17,
+        12.72
+      ],
+      [
+        23.3,
+        23.3,
+        23.3,
+        23.3,
+        6.4
+      ],
+      [
+        24.94,
+        25.64,
+        24.61,
+        25.64,
+        44.42
+      ],
+      [
+        25.23,
+        26.47,
+        24.61,
+        25.63,
+        60.5
+      ],
+      [
+        25.4,
+        26.65,
+        25.05,
+        25.9,
+        44.24
+      ],
+      [
+        25.31,
+        27.4,
+        25.31,
+        26.4,
+        50.17
+      ],
+      [
+        26.35,
+        26.35,
+        23.75,
+        23.75,
+        39.78
+      ],
+      [
+        23.03,
+        24.6,
+        22.99,
+        23.8,
+        26.92
+      ]
+    ]
+  },
+  {
+    "id": 17,
+    "code": "盲测 #A17 · 未知代码",
+    "revealName": "窄幅整理后突破",
+    "amount": "28.4 亿",
+    "sentiment": "🟡 逆势转强",
+    "bias": "+3.4%",
+    "idealAction": "buy",
+    "tag": "平台突破",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨3.5%，成交额约为近5日均额的1.7倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+3.4%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        8.24,
+        8.26,
+        8.07,
+        8.16,
+        15.33
+      ],
+      [
+        8.16,
+        8.18,
+        7.97,
+        8.02,
+        12.67
+      ],
+      [
+        7.97,
+        8.05,
+        7.95,
+        7.99,
+        9.86
+      ],
+      [
+        7.98,
+        8.15,
+        7.9,
+        8.13,
+        13.41
+      ],
+      [
+        8.16,
+        8.18,
+        8.07,
+        8.09,
+        13.58
+      ],
+      [
+        8.14,
+        8.19,
+        8.09,
+        8.09,
+        12.98
+      ],
+      [
+        8.08,
+        8.16,
+        8.05,
+        8.16,
+        12.15
+      ],
+      [
+        8.2,
+        8.26,
+        8.13,
+        8.18,
+        14.22
+      ],
+      [
+        8.19,
+        8.38,
+        8.04,
+        8.13,
+        25.35
+      ],
+      [
+        8.07,
+        8.24,
+        8.07,
+        8.11,
+        14.97
+      ],
+      [
+        8.19,
+        8.24,
+        8.07,
+        8.22,
+        15.15
+      ],
+      [
+        8.22,
+        8.59,
+        7.9,
+        8.51,
+        28.37
+      ],
+      [
+        8.51,
+        9.34,
+        8.3,
+        8.86,
+        72.54
+      ],
+      [
+        8.99,
+        9.75,
+        8.87,
+        9.75,
+        120.08
+      ],
+      [
+        9.75,
+        9.99,
+        9.39,
+        9.43,
+        103.54
+      ],
+      [
+        9.39,
+        9.58,
+        9.18,
+        9.25,
+        60.72
+      ]
+    ]
+  },
+  {
+    "id": 18,
+    "code": "盲测 #A18 · 未知代码",
+    "revealName": "窄幅整理后突破",
+    "amount": "9.1 亿",
+    "sentiment": "🟢 主线发酵",
+    "bias": "+3.5%",
+    "idealAction": "buy",
+    "tag": "平台突破",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨6.8%，成交额约为近5日均额的1.5倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+3.5%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        23.18,
+        23.75,
+        22.96,
+        23.47,
+        4.8
+      ],
+      [
+        23.28,
+        23.63,
+        22.91,
+        23.05,
+        3.55
+      ],
+      [
+        23.37,
+        23.73,
+        23.13,
+        23.27,
+        4.58
+      ],
+      [
+        23.04,
+        23.68,
+        22.99,
+        23.07,
+        4.03
+      ],
+      [
+        22.86,
+        23.49,
+        22.6,
+        22.96,
+        3.89
+      ],
+      [
+        22.96,
+        23.11,
+        21.95,
+        22.26,
+        4.61
+      ],
+      [
+        22.28,
+        22.61,
+        21.31,
+        22.05,
+        4.06
+      ],
+      [
+        21.83,
+        23.65,
+        21.7,
+        23.43,
+        8.21
+      ],
+      [
+        23.48,
+        24.49,
+        23.38,
+        23.78,
+        6.82
+      ],
+      [
+        23.99,
+        24.43,
+        23.63,
+        24.06,
+        6.02
+      ],
+      [
+        23.97,
+        23.97,
+        23.0,
+        23.08,
+        5.26
+      ],
+      [
+        23.03,
+        24.87,
+        22.88,
+        24.64,
+        9.09
+      ],
+      [
+        24.59,
+        25.88,
+        24.38,
+        25.58,
+        10.03
+      ],
+      [
+        25.7,
+        26.3,
+        25.26,
+        25.55,
+        9.38
+      ],
+      [
+        25.05,
+        25.95,
+        24.6,
+        25.63,
+        7.44
+      ],
+      [
+        25.6,
+        28.86,
+        25.45,
+        27.78,
+        16.4
+      ]
+    ]
+  },
+  {
+    "id": 19,
+    "code": "盲测 #A19 · 未知代码",
+    "revealName": "弱转强放量启动",
+    "amount": "5.8 亿",
+    "sentiment": "🟢 主线发酵",
+    "bias": "+3.2%",
+    "idealAction": "buy",
+    "tag": "弱转强",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨4.1%，成交额约为近5日均额的2.8倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+3.2%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        64.45,
+        65.73,
+        64.45,
+        65.4,
+        3.11
+      ],
+      [
+        65.55,
+        65.55,
+        64.03,
+        64.05,
+        2.97
+      ],
+      [
+        63.85,
+        64.3,
+        62.96,
+        63.98,
+        2.86
+      ],
+      [
+        63.62,
+        64.13,
+        62.79,
+        62.84,
+        1.97
+      ],
+      [
+        62.78,
+        63.02,
+        61.67,
+        61.73,
+        1.88
+      ],
+      [
+        61.64,
+        63.24,
+        61.37,
+        63.1,
+        2.21
+      ],
+      [
+        62.81,
+        63.14,
+        61.82,
+        61.86,
+        1.78
+      ],
+      [
+        62.48,
+        63.46,
+        62.15,
+        62.74,
+        2.09
+      ],
+      [
+        63.47,
+        64.35,
+        63.04,
+        64.06,
+        3.07
+      ],
+      [
+        63.98,
+        63.98,
+        62.85,
+        63.06,
+        1.95
+      ],
+      [
+        62.85,
+        63.43,
+        62.85,
+        63.17,
+        1.62
+      ],
+      [
+        63.25,
+        66.11,
+        63.25,
+        65.79,
+        5.82
+      ],
+      [
+        65.94,
+        66.3,
+        64.46,
+        65.14,
+        4.28
+      ],
+      [
+        65.19,
+        66.87,
+        65.13,
+        66.4,
+        5.14
+      ],
+      [
+        66.56,
+        70.63,
+        65.69,
+        69.97,
+        11.33
+      ],
+      [
+        69.64,
+        72.64,
+        68.58,
+        71.64,
+        11.75
+      ]
+    ]
+  },
+  {
+    "id": 20,
+    "code": "盲测 #A20 · 未知代码",
+    "revealName": "弱转强放量启动",
+    "amount": "6.2 亿",
+    "sentiment": "🟡 逆势转强",
+    "bias": "+2.4%",
+    "idealAction": "buy",
+    "tag": "弱转强",
+    "historyCount": 12,
+    "explanation": "信号日放量上涨4.0%，成交额约为近5日均额的1.9倍且收盘靠近日内高位，量价配合较好。MA5乖离仅+2.4%，未进入高乖离追高区，前期整理后转强更适合顺势参与。",
+    "candles": [
+      [
+        12.86,
+        12.88,
+        12.48,
+        12.54,
+        2.03
+      ],
+      [
+        12.58,
+        12.69,
+        12.43,
+        12.64,
+        1.84
+      ],
+      [
+        12.6,
+        12.82,
+        12.55,
+        12.76,
+        1.89
+      ],
+      [
+        12.72,
+        12.99,
+        12.64,
+        12.93,
+        2.27
+      ],
+      [
+        12.93,
+        13.65,
+        12.93,
+        13.53,
+        8.41
+      ],
+      [
+        13.42,
+        13.67,
+        13.26,
+        13.55,
+        4.71
+      ],
+      [
+        13.5,
+        13.6,
+        13.23,
+        13.5,
+        3.03
+      ],
+      [
+        13.45,
+        13.53,
+        13.09,
+        13.13,
+        3.14
+      ],
+      [
+        13.3,
+        13.44,
+        12.86,
+        12.89,
+        3.54
+      ],
+      [
+        12.85,
+        13.24,
+        12.83,
+        13.13,
+        3.62
+      ],
+      [
+        13.21,
+        13.24,
+        12.77,
+        12.89,
+        3.25
+      ],
+      [
+        12.96,
+        13.49,
+        12.89,
+        13.4,
+        6.22
+      ],
+      [
+        13.39,
+        14.1,
+        13.35,
+        13.93,
+        7.09
+      ],
+      [
+        13.93,
+        14.13,
+        13.8,
+        13.99,
+        7.15
+      ],
+      [
+        13.93,
+        14.55,
+        13.8,
+        14.41,
+        7.22
+      ],
+      [
+        14.33,
+        14.75,
+        14.29,
+        14.69,
+        6.96
+      ]
+    ]
+  }
+];
+
+    const VALID_CODES = ['QUANT2027', 'LEO666', 'VIP888'];
+    const FREE_LIMIT = 5;
+    const STORAGE_KEY = 'kline_blind_trainer_v3';
+
+    let SCENARIOS = [...DEFAULT_SCENARIOS];
+    let state = {
+      currentIdx: 0,
+      dayCursor: 11,
+      holding: false,
+      entryPrice: null,
+      exitPrice: null,
+      finished: false,
+      soundOn: true,
+      includeMin5: true,
+      unlocked: false,
+      filter: 'all',
+      hoverCandleIdx: null,
+      history: []
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.history)) state.history = parsed.history;
+        if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
+        if (typeof parsed.unlocked === 'boolean') state.unlocked = parsed.unlocked;
+        if (Array.isArray(parsed.customScenarios) && parsed.customScenarios.length) {
+          SCENARIOS = [...DEFAULT_SCENARIOS, ...parsed.customScenarios];
+        }
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        const customScenarios = SCENARIOS.slice(DEFAULT_SCENARIOS.length);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          history: state.history,
+          soundOn: state.soundOn,
+          unlocked: state.unlocked,
+          customScenarios
+        }));
+      } catch (e) {}
+    }
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if (type === 'click') {
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.05);
+        } else if (type === 'win') {
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+        } else if (type === 'warn') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.setValueAtTime(180, now + 0.1);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.22);
+        }
+      } catch (e) {}
+    }
+
+    function calcMA(candles, endIdx, period) {
+      if (endIdx < period - 1) return null;
+      let sum = 0;
+      for (let i = endIdx - period + 1; i <= endIdx; i++) sum += candles[i][3];
+      return sum / period;
+    }
+
+    function computeNetPnlPct(entry, exit) {
+      if (!entry || !exit) return 0;
+      const grossPct = ((exit - entry) / entry) * 100;
+      const feePct = state.includeMin5 ? 0.72 : 0.07;
+      return grossPct - feePct;
+    }
+
+    // --- High-Precision Institutional Canvas Chart ---
+    const canvas = document.getElementById('kline-canvas');
+    const ctx = canvas.getContext('2d');
+    let candleHitboxes = [];
+
+    function drawChart() {
+      const sc = SCENARIOS[state.currentIdx];
+      const visible = sc.candles.slice(0, state.dayCursor + 1);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 6, padR = 54, padT = 14, padB = 14;
+      const chartW = W - padL - padR;
+      const priceH = (H - padT - padB) * 0.72;
+      const volTop = padT + priceH + 12;
+      const volH = (H - padT - padB) * 0.22;
+
+      let minP = Infinity, maxP = -Infinity, maxV = 0;
+      visible.forEach(c => {
+        if (c[2] < minP) minP = c[2];
+        if (c[1] > maxP) maxP = c[1];
+        if (c[4] > maxV) maxV = c[4];
+      });
+      const pPad = (maxP - minP) * 0.14 || 0.5;
+      minP -= pPad; maxP += pPad;
+
+      const yOfPrice = p => padT + ((maxP - p) / (maxP - minP)) * priceH;
+
+      // Subtle hairline grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '10px JetBrains Mono, monospace';
+      for (let i = 0; i <= 3; i++) {
+        const y = Math.round(padT + (priceH / 3) * i) + 0.5;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        const val = maxP - ((maxP - minP) / 3) * i;
+        ctx.fillText(val.toFixed(2), W - padR + 8, y + 3);
+      }
+
+      const totalSlots = sc.candles.length;
+      const step = chartW / totalSlots;
+      const barW = Math.max(4, Math.min(14, step * 0.56));
+
+      // Signal Day Divider
+      if (state.dayCursor >= sc.historyCount) {
+        const divX = padL + sc.historyCount * step - step * 0.05;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(226, 192, 109, 0.45)';
+        ctx.beginPath(); ctx.moveTo(divX, padT); ctx.lineTo(divX, H - padB); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Cost Line
+      if (state.entryPrice) {
+        const ey = yOfPrice(state.entryPrice);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.8)';
+        ctx.beginPath(); ctx.moveTo(padL, ey); ctx.lineTo(W - padR, ey); ctx.stroke();
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillText('成本', W - padR + 8, ey - 4);
+        ctx.restore();
+      }
+
+      // Candles & Volume
+      candleHitboxes = [];
+      visible.forEach((c, i) => {
+        const [o, h, l, cl, v] = c;
+        const cx = padL + i * step + step * 0.5;
+        const isUp = cl >= o;
+        const color = isUp ? '#f43f5e' : '#10b981';
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(cx, yOfPrice(h));
+        ctx.lineTo(cx, yOfPrice(l));
+        ctx.stroke();
+
+        const yO = yOfPrice(o);
+        const yC = yOfPrice(cl);
+        const bodyTop = Math.min(yO, yC);
+        const bodyH = Math.max(2, Math.abs(yC - yO));
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - barW / 2, bodyTop, barW, bodyH);
+
+        const vh = maxV > 0 ? (v / maxV) * volH : 0;
+        ctx.fillStyle = isUp ? 'rgba(244, 63, 94, 0.38)' : 'rgba(16, 185, 129, 0.38)';
+        ctx.fillRect(cx - barW / 2, volTop + volH - vh, barW, vh);
+
+        candleHitboxes.push({ x1: cx - step / 2, x2: cx + step / 2, cx, idx: i, c });
+      });
+
+      // MA5 & MA10
+      const drawMA = (period, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < visible.length; i++) {
+          const ma = calcMA(visible, i, period);
+          if (ma === null) continue;
+          const cx = padL + i * step + step * 0.5;
+          const cy = yOfPrice(ma);
+          if (!started) { ctx.moveTo(cx, cy); started = true; }
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      };
+      drawMA(5, '#e2c06d');
+      drawMA(10, '#60a5fa');
+
+      // Right-axis Current Price Pill
+      const lastC = visible[visible.length - 1];
+      const lastY = yOfPrice(lastC[3]);
+      const isLastUp = lastC[3] >= lastC[0];
+      ctx.fillStyle = isLastUp ? '#e11d48' : '#059669';
+      ctx.fillRect(W - padR + 2, lastY - 8, 48, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 10px JetBrains Mono, monospace';
+      ctx.fillText(lastC[3].toFixed(2), W - padR + 6, lastY + 3.5);
+
+      // Crosshair on hover/tap
+      if (state.hoverCandleIdx !== null && candleHitboxes[state.hoverCandleIdx]) {
+        const hb = candleHitboxes[state.hoverCandleIdx];
+        const hy = yOfPrice(hb.c[3]);
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath(); ctx.moveTo(hb.cx, padT); ctx.lineTo(hb.cx, H - padB); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(padL, hy); ctx.lineTo(W - padR, hy); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function loadScenario(idx) {
+      const targetIdx = (idx + SCENARIOS.length) % SCENARIOS.length;
+      if (targetIdx >= FREE_LIMIT && !state.unlocked) {
+        document.getElementById('unlock-error').classList.add('hidden');
+        document.getElementById('unlock-modal').classList.remove('hidden');
+        return;
+      }
+      state.currentIdx = targetIdx;
+      const sc = SCENARIOS[state.currentIdx];
+      state.dayCursor = sc.historyCount - 1;
+      state.holding = false;
+      state.entryPrice = null;
+      state.exitPrice = null;
+      state.finished = false;
+      state.hoverCandleIdx = null;
+      renderArena();
+    }
+
+    function updateUnlockBadge() {
+      const badge = document.getElementById('unlock-badge');
+      if (state.unlocked) {
+        badge.textContent = 'PRO';
+        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono-num tracking-wider uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0';
+      } else {
+        badge.textContent = 'TRIAL';
+        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono-num tracking-wider uppercase bg-[#e2c06d]/10 text-[#e2c06d] border border-[#e2c06d]/25 shrink-0';
+      }
+      document.getElementById('bank-count').textContent = SCENARIOS.length;
+    }
+
+    function cleanSentiment(raw) {
+      const text = raw.replace(/[🔴🟡🟢]/g, '').trim();
+      let dotClass = 'w-2 h-2 rounded-full shrink-0 ';
+      if (raw.includes('🔴')) dotClass += 'bg-rose-500';
+      else if (raw.includes('🟢')) dotClass += 'bg-emerald-400';
+      else dotClass += 'bg-amber-400';
+      return { text, dotClass };
+    }
+
+    function renderArena() {
+      updateUnlockBadge();
+      const sc = SCENARIOS[state.currentIdx];
+      const curCandle = sc.candles[state.dayCursor];
+      const curClose = curCandle[3];
+      const ma5 = calcMA(sc.candles, state.dayCursor, 5);
+      const biasPct = ma5 ? (((curClose - ma5) / ma5) * 100).toFixed(1) : '0.0';
+      const relDay = state.dayCursor - (sc.historyCount - 1);
+
+      const padNum = n => String(n).padStart(2, '0');
+      document.getElementById('scenario-badge').textContent = `${padNum(state.currentIdx + 1)} / ${padNum(SCENARIOS.length)}`;
+      document.getElementById('scenario-title').textContent = state.finished ? `${sc.code} · ${sc.revealName}` : sc.code;
+      document.getElementById('ctx-day').textContent = relDay === 0 ? '信号日 T' : `揭晓 T+${relDay}`;
+      document.getElementById('ctx-price').textContent = curClose.toFixed(2);
+
+      const biasEl = document.getElementById('ctx-bias');
+      biasEl.textContent = (Number(biasPct) >= 0 ? '+' : '') + biasPct + '%';
+      biasEl.className = 'text-sm font-semibold font-mono-num mt-0.5 ' + (Number(biasPct) > 6 ? 'text-rose-400' : 'text-zinc-200');
+
+      document.getElementById('ctx-amount').textContent = curCandle[4].toFixed(1) + ' 亿';
+      const sent = cleanSentiment(sc.sentiment);
+      document.getElementById('sentiment-dot').className = sent.dotClass;
+      document.getElementById('ctx-sentiment').textContent = sent.text;
+
+      const posEl = document.getElementById('ctx-position-status');
+      const livePnlEl = document.getElementById('live-pnl-tag');
+      if (state.holding && state.entryPrice) {
+        const net = computeNetPnlPct(state.entryPrice, curClose);
+        posEl.textContent = `持仓 · 成本 ${state.entryPrice.toFixed(2)}`;
+        posEl.className = 'font-mono-num text-[11px] px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300';
+        livePnlEl.classList.remove('hidden');
+        livePnlEl.textContent = `浮动净收益: ${net >= 0 ? '+' : ''}${net.toFixed(2)}%`;
+        livePnlEl.className = 'font-mono-num text-xs font-semibold ' + (net >= 0 ? 'text-rose-400' : 'text-emerald-400');
+      } else {
+        posEl.textContent = state.exitPrice ? `已出局 · ${state.exitPrice.toFixed(2)}` : '空仓待命';
+        posEl.className = 'font-mono-num text-[11px] px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.06] text-zinc-300';
+        livePnlEl.classList.add('hidden');
+      }
+
+      const btnBuy = document.getElementById('btn-buy');
+      const btnHold = document.getElementById('btn-hold');
+      const btnSell = document.getElementById('btn-sell');
+      const holdLabel = document.getElementById('btn-hold-label');
+      const holdSub = document.getElementById('btn-hold-sub');
+
+      btnBuy.disabled = state.finished || state.holding || state.exitPrice !== null;
+      btnHold.disabled = state.finished;
+      btnSell.disabled = state.finished || !state.holding;
+
+      if (state.holding) {
+        holdLabel.textContent = '继续持有';
+        holdSub.textContent = '观察下一交易日';
+      } else {
+        holdLabel.textContent = '空仓观望';
+        holdSub.textContent = '推进下一交易日';
+      }
+
+      document.getElementById('action-panel').classList.toggle('hidden', state.finished);
+      document.getElementById('result-card').classList.toggle('hidden', !state.finished);
+      const ohlcStr = `O ${curCandle[0].toFixed(2)}  H ${curCandle[1].toFixed(2)}  L ${curCandle[2].toFixed(2)}  C ${curClose.toFixed(2)}`;
+      document.getElementById('inspector-ohlc').textContent = ohlcStr;
+      document.getElementById('inspector-ohlc-mobile').textContent = ohlcStr;
+
+      renderStats();
+      drawChart();
+    }
+
+    function finishScenario() {
+      const sc = SCENARIOS[state.currentIdx];
+      state.finished = true;
+      state.dayCursor = sc.candles.length - 1;
+      const finalClose = sc.candles[state.dayCursor][3];
+      const signalClose = sc.candles[sc.historyCount - 1][3];
+
+      let netPnl = 0;
+      if (state.entryPrice) {
+        const exitP = state.exitPrice || finalClose;
+        netPnl = computeNetPnlPct(state.entryPrice, exitP);
+      }
+
+      const blindHoldPct = ((finalClose - signalClose) / signalClose) * 100;
+      let isGood = false;
+      let verdictText = '';
+      let headline = '';
+
+      if (sc.idealAction === 'avoid') {
+        if (!state.entryPrice) {
+          isGood = true;
+          verdictText = '避坑成功';
+          headline = `严格空仓，成功躲过后续 ${blindHoldPct.toFixed(1)}% 回撤`;
+        } else if (netPnl >= 0) {
+          isGood = true;
+          verdictText = '及时脱身';
+          headline = `高位博弈中果断兑现，保留 ${netPnl.toFixed(2)}% 净收益`;
+        } else {
+          isGood = false;
+          verdictText = '纪律失守';
+          headline = `违背红线强行开仓，本局净亏损 ${netPnl.toFixed(2)}%`;
+        }
+      } else {
+        if (state.entryPrice && netPnl > 0.5) {
+          isGood = true;
+          verdictText = '精准捕获';
+          headline = `共振节点果断介入，捕获 +${netPnl.toFixed(2)}% 净收益`;
+        } else if (!state.entryPrice) {
+          isGood = false;
+          verdictText = '踏空良机';
+          headline = `过度保守错过主升浪，标的后续上涨 +${blindHoldPct.toFixed(1)}%`;
+        } else {
+          isGood = false;
+          verdictText = '过早出局';
+          headline = `方向判断正确但未能拿住，最终净收益 ${netPnl.toFixed(2)}%`;
+        }
+      }
+
+      playTone(isGood ? 'win' : 'warn');
+
+      state.history.unshift({
+        id: sc.id,
+        code: sc.code,
+        revealName: sc.revealName,
+        actionType: state.entryPrice ? '参与交易' : '空仓观望',
+        netPnl: Number(netPnl.toFixed(2)),
+        isGood,
+        tag: sc.tag,
+        ts: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveState();
+
+      const badge = document.getElementById('res-verdict-badge');
+      badge.textContent = verdictText;
+      badge.className = 'px-2 py-0.5 rounded text-[11px] font-semibold ' + (isGood ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30');
+
+      document.getElementById('res-stock-reveal').textContent = sc.revealName;
+      document.getElementById('res-headline').textContent = headline;
+
+      const pnlEl = document.getElementById('res-net-pnl');
+      pnlEl.textContent = (netPnl >= 0 ? '+' : '') + netPnl.toFixed(2) + '%';
+      pnlEl.className = 'text-lg font-semibold font-mono-num mt-0.5 ' + (netPnl > 0 ? 'text-rose-400' : netPnl < 0 ? 'text-emerald-400' : 'text-zinc-300');
+
+      document.getElementById('res-tag').textContent = '#' + sc.tag;
+      document.getElementById('res-explanation').textContent = sc.explanation;
+
+      renderArena();
+      renderMistakes();
+    }
+
+    function renderStats() {
+      const uniqueIds = new Set(state.history.map(h => h.id));
+      document.getElementById('stat-total').textContent = `${uniqueIds.size}/${SCENARIOS.length}`;
+      const total = state.history.length;
+      const wins = state.history.filter(h => h.isGood).length;
+      const avoided = state.history.filter(h => h.isGood && h.actionType === '空仓观望').length;
+      const cumPnl = state.history.reduce((acc, h) => acc + h.netPnl, 0);
+
+      document.getElementById('stat-winrate').textContent = total ? `${Math.round((wins / total) * 100)}%` : '--%';
+      document.getElementById('stat-avoided').textContent = avoided;
+      const pnlEl = document.getElementById('stat-pnl');
+      pnlEl.textContent = `${cumPnl >= 0 ? '+' : ''}${cumPnl.toFixed(1)}%`;
+      pnlEl.className = 'text-sm sm:text-base font-semibold font-mono-num mt-0.5 ' + (cumPnl > 0 ? 'text-rose-400' : cumPnl < 0 ? 'text-emerald-400' : 'text-zinc-200');
+      document.getElementById('badge-mistakes').textContent = state.history.filter(h => !h.isGood).length;
+    }
+
+    function renderMistakes() {
+      const list = document.getElementById('mistake-list');
+      let items = state.history;
+      if (state.filter === 'mistake') items = items.filter(h => !h.isGood);
+      if (state.filter === 'good') items = items.filter(h => h.isGood);
+
+      if (!items.length) {
+        list.innerHTML = `<div class="surface rounded-2xl p-8 text-center text-xs text-zinc-500">暂无记录。先在“训练场”完成几局盲测，这里会自动生成你的交易性格档案。</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <div class="surface-subtle rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${item.isGood ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                ${item.isGood ? '合规' : '失守'}
+              </span>
+              <span class="text-xs font-medium text-zinc-100 truncate">${item.revealName}</span>
+              <span class="text-[10px] font-mono-num text-zinc-600">${item.ts}</span>
+            </div>
+            <div class="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
+              <span>${item.actionType}</span>
+              <span class="px-1.5 py-0.2 rounded bg-white/[0.04] text-[#e2c06d] font-mono-num">#${item.tag}</span>
+            </div>
+          </div>
+          <div class="text-right shrink-0 font-mono-num text-sm font-semibold ${item.netPnl > 0 ? 'text-rose-400' : item.netPnl < 0 ? 'text-emerald-400' : 'text-zinc-400'}">
+            ${item.netPnl >= 0 ? '+' : ''}${item.netPnl.toFixed(2)}%
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openPosterModal() {
+      const total = state.history.length;
+      const wins = state.history.filter(h => h.isGood).length;
+      const winRate = total ? Math.round((wins / total) * 100) : 0;
+      const avoided = state.history.filter(h => h.isGood && h.actionType === '空仓观望').length;
+      const cumPnl = state.history.reduce((acc, h) => acc + h.netPnl, 0);
+
+      const mistakeCounts = {};
+      state.history.filter(h => !h.isGood).forEach(h => {
+        mistakeCounts[h.tag] = (mistakeCounts[h.tag] || 0) + 1;
+      });
+      const topMistake = Object.entries(mistakeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '暂无明显病灶';
+
+      let persona = '冷静观察者';
+      let roast = '样本尚少，建议先完成 5 局以上盲测以生成精准行为画像。';
+      if (total > 0) {
+        if (winRate >= 75 && avoided >= 1) {
+          persona = '铁血纪律机器';
+          roast = '别人情绪上头时你能守住空仓，分歧转强时敢于出手。你的执行力已超越 85% 的短线交易者。';
+        } else if (topMistake === '乖离过大' || topMistake === '尾盘偷袭') {
+          persona = '高位乖离接盘侠';
+          roast = '容易被连续阳线激发多巴胺，专挑 MA5 乖离 +6% 以上的山顶接最后一棒，是券商最爱的客户。';
+        } else if (topMistake === '板块退潮' || topMistake === '大盘红灯') {
+          persona = '逆势硬刚战士';
+          roast = '大盘与板块双双退潮时仍执着于找买点。记住：在无承接的市场里，空仓是最强的进攻。';
+        } else if (winRate < 50) {
+          persona = '高频手痒型选手';
+          roast = '总想每根 K 线都参与。按 1,500 元不免五口径测算，无效出手的手续费正在持续吞噬你的本金。';
+        } else {
+          persona = '进化中的猎手';
+          roast = '已具备基础风控意识，但在高波动分歧盘面下仍有情绪波动，继续用盲测打磨条件反射。';
+        }
+      }
+
+      const pCanvas = document.getElementById('poster-canvas');
+      const pCtx = pCanvas.getContext('2d');
+      const W = 600, H = 820;
+
+      // Obsidian gradient
+      const grad = pCtx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#0b0e16');
+      grad.addColorStop(1, '#05070b');
+      pCtx.fillStyle = grad;
+      pCtx.fillRect(0, 0, W, H);
+
+      // Hairline gold frame
+      pCtx.strokeStyle = 'rgba(226, 192, 109, 0.28)';
+      pCtx.lineWidth = 1;
+      pCtx.strokeRect(28, 28, W - 56, H - 56);
+
+      pCtx.fillStyle = '#e2c06d';
+      pCtx.font = '600 14px JetBrains Mono, monospace';
+      pCtx.fillText('QUANT DESK  //  BEHAVIORAL AUDIT REPORT', 56, 76);
+
+      pCtx.fillStyle = '#71717a';
+      pCtx.font = '15px Inter, sans-serif';
+      pCtx.fillText('盲测交易人格诊断', 56, 134);
+
+      pCtx.fillStyle = '#ffffff';
+      pCtx.font = 'bold 42px Inter, sans-serif';
+      pCtx.fillText(persona, 56, 190);
+
+      // Quote container
+      pCtx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      pCtx.fillRect(56, 224, W - 112, 128);
+      pCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      pCtx.strokeRect(56, 224, W - 112, 128);
+
+      pCtx.fillStyle = '#d4d4d8';
+      pCtx.font = '18px Inter, sans-serif';
+      const wrapLines = (text, maxW) => {
+        const lines = [];
+        let line = '';
+        for (const ch of text) {
+          if (pCtx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; }
+          else line += ch;
+        }
+        if (line) lines.push(line);
+        return lines;
+      };
+      wrapLines(roast, W - 152).forEach((ln, idx) => {
+        pCtx.fillText(ln, 76, 266 + idx * 30);
+      });
+
+      const metrics = [
+        { label: '盲测样本数', val: `${total} 局`, color: '#ffffff' },
+        { label: '决策胜率', val: `${total ? winRate + '%' : '--'}`, color: '#e2c06d' },
+        { label: '成功避坑', val: `${avoided} 次`, color: '#34d399' },
+        { label: '扣费净收益', val: `${cumPnl >= 0 ? '+' : ''}${cumPnl.toFixed(1)}%`, color: cumPnl >= 0 ? '#fb7185' : '#34d399' }
+      ];
+      metrics.forEach((m, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const bx = 56 + col * 252;
+        const by = 382 + row * 120;
+        pCtx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+        pCtx.fillRect(bx, by, 236, 102);
+        pCtx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+        pCtx.strokeRect(bx, by, 236, 102);
+        pCtx.fillStyle = '#71717a';
+        pCtx.font = '14px Inter, sans-serif';
+        pCtx.fillText(m.label, bx + 20, by + 35);
+        pCtx.fillStyle = m.color;
+        pCtx.font = '600 30px JetBrains Mono, monospace';
+        pCtx.fillText(m.val, bx + 20, by + 78);
+      });
+
+      pCtx.fillStyle = '#71717a';
+      pCtx.font = '15px Inter, sans-serif';
+      pCtx.fillText('头号失分归因：', 56, 662);
+      pCtx.fillStyle = '#e2c06d';
+      pCtx.font = '600 22px JetBrains Mono, monospace';
+      pCtx.fillText(`#${topMistake}`, 172, 663);
+
+      pCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      pCtx.beginPath(); pCtx.moveTo(56, 704); pCtx.lineTo(W - 56, 704); pCtx.stroke();
+      pCtx.fillStyle = '#e4e4e7';
+      pCtx.font = '600 17px Inter, sans-serif';
+      pCtx.fillText('QUANT DESK · A股短线防上头盲测训练营', 56, 742);
+      pCtx.fillStyle = '#71717a';
+      pCtx.font = '13px Inter, sans-serif';
+      pCtx.fillText('真实历史K线盲测 · 含小资金最低5元佣金测算', 56, 770);
+
+      document.getElementById('poster-modal').classList.remove('hidden');
+    }
+
+    function updateFeeCalc() {
+      const amt = Math.max(100, Number(document.getElementById('calc-amount').value) || 1500);
+      const rate = Math.max(0.00001, Number(document.getElementById('calc-rate').value) || 0.0001);
+      const stampTax = amt * 0.0005;
+      const commOneWay = amt * rate;
+
+      const min5Total = Math.max(5, commOneWay) * 2 + stampTax;
+      const free5Total = commOneWay * 2 + stampTax;
+
+      document.getElementById('calc-min5-cost').textContent = min5Total.toFixed(2) + ' 元';
+      document.getElementById('calc-min5-pct').textContent = `先涨 +${((min5Total / amt) * 100).toFixed(2)}% 才保本`;
+      document.getElementById('calc-free5-cost').textContent = free5Total.toFixed(2) + ' 元';
+      document.getElementById('calc-free5-pct').textContent = `先涨 +${((free5Total / amt) * 100).toFixed(2)}% 即保本`;
+    }
+
+    function updateSoundIcons() {
+      document.getElementById('sound-on-svg').classList.toggle('hidden', !state.soundOn);
+      document.getElementById('sound-off-svg').classList.toggle('hidden', state.soundOn);
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('btn-buy').addEventListener('click', () => {
+      if (state.finished || state.holding) return;
+      playTone('click');
+      const sc = SCENARIOS[state.currentIdx];
+      state.holding = true;
+      state.entryPrice = sc.candles[state.dayCursor][3];
+      if (state.dayCursor < sc.candles.length - 1) {
+        state.dayCursor++;
+        if (state.dayCursor === sc.candles.length - 1) finishScenario();
+        else renderArena();
+      } else {
+        finishScenario();
+      }
+    });
+
+    document.getElementById('btn-hold').addEventListener('click', () => {
+      if (state.finished) return;
+      playTone('click');
+      const sc = SCENARIOS[state.currentIdx];
+      if (state.dayCursor < sc.candles.length - 1) {
+        state.dayCursor++;
+        if (state.dayCursor === sc.candles.length - 1) finishScenario();
+        else renderArena();
+      } else {
+        finishScenario();
+      }
+    });
+
+    document.getElementById('btn-sell').addEventListener('click', () => {
+      if (state.finished || !state.holding) return;
+      playTone('click');
+      const sc = SCENARIOS[state.currentIdx];
+      state.holding = false;
+      state.exitPrice = sc.candles[state.dayCursor][3];
+      finishScenario();
+    });
+
+    document.getElementById('btn-prev-sc').addEventListener('click', () => { playTone('click'); loadScenario(state.currentIdx - 1); });
+    document.getElementById('btn-next-sc').addEventListener('click', () => { playTone('click'); loadScenario(state.currentIdx + 1); });
+    document.getElementById('btn-retry-sc').addEventListener('click', () => { playTone('click'); loadScenario(state.currentIdx); });
+    document.getElementById('btn-go-next').addEventListener('click', () => { playTone('click'); loadScenario(state.currentIdx + 1); });
+
+    document.getElementById('toggle-min5').addEventListener('change', (e) => {
+      state.includeMin5 = e.target.checked;
+      renderArena();
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      updateSoundIcons();
+      saveState();
+      if (state.soundOn) playTone('click');
+    });
+
+    document.getElementById('unlock-badge').addEventListener('click', () => {
+      if (!state.unlocked) {
+        document.getElementById('unlock-error').classList.add('hidden');
+        document.getElementById('unlock-modal').classList.remove('hidden');
+      }
+    });
+    document.getElementById('btn-close-unlock').addEventListener('click', () => {
+      document.getElementById('unlock-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-submit-unlock').addEventListener('click', () => {
+      const code = document.getElementById('unlock-input').value.trim().toUpperCase();
+      if (VALID_CODES.includes(code)) {
+        state.unlocked = true;
+        saveState();
+        playTone('win');
+        document.getElementById('unlock-modal').classList.add('hidden');
+        updateUnlockBadge();
+        loadScenario(FREE_LIMIT);
+      } else {
+        playTone('warn');
+        document.getElementById('unlock-error').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-poster-arena').addEventListener('click', openPosterModal);
+    document.getElementById('btn-poster-log').addEventListener('click', openPosterModal);
+    document.getElementById('btn-close-poster').addEventListener('click', () => {
+      document.getElementById('poster-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-download-poster').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'QUANT_DESK_诊断报告.png';
+      link.href = document.getElementById('poster-canvas').toDataURL('image/png');
+      link.click();
+    });
+
+    document.getElementById('btn-open-import').addEventListener('click', () => {
+      document.getElementById('import-msg').classList.add('hidden');
+      document.getElementById('import-modal').classList.remove('hidden');
+    });
+    const closeImport = () => document.getElementById('import-modal').classList.add('hidden');
+    document.getElementById('btn-close-import').addEventListener('click', closeImport);
+    document.getElementById('btn-cancel-import').addEventListener('click', closeImport);
+    document.getElementById('btn-confirm-import').addEventListener('click', () => {
+      const raw = document.getElementById('import-textarea').value.trim();
+      const msgEl = document.getElementById('import-msg');
+      msgEl.classList.remove('hidden');
+      try {
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr) || !arr.length) throw new Error('JSON 必须是非空数组');
+        const valid = arr.filter(x => x && Array.isArray(x.candles) && x.candles.length >= 10 && x.idealAction);
+        if (!valid.length) throw new Error('未检测到合法关卡格式（需包含 candles 和 idealAction）');
+        SCENARIOS = [...SCENARIOS, ...valid];
+        saveState();
+        updateUnlockBadge();
+        msgEl.className = 'text-xs text-emerald-400';
+        msgEl.textContent = `成功导入 ${valid.length} 个真实关卡！当前题库共 ${SCENARIOS.length} 关。`;
+        document.getElementById('import-textarea').value = '';
+        renderStats();
+      } catch (err) {
+        msgEl.className = 'text-xs text-rose-400';
+        msgEl.textContent = '导入失败：' + err.message;
+      }
+    });
+    document.getElementById('btn-reset-bank').addEventListener('click', () => {
+      SCENARIOS = [...DEFAULT_SCENARIOS];
+      saveState();
+      loadScenario(0);
+    });
+
+    function switchTab(name) {
+      ['arena', 'mistakes', 'rules'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === name) {
+          btn.classList.add('bg-white/[0.09]', 'text-white');
+          btn.classList.remove('text-zinc-400');
+        } else {
+          btn.classList.remove('bg-white/[0.09]', 'text-white');
+          btn.classList.add('text-zinc-400');
+        }
+      });
+      if (name === 'arena') drawChart();
+      if (name === 'mistakes') renderMistakes();
+      if (name === 'rules') updateFeeCalc();
+    }
+    document.getElementById('tab-arena').addEventListener('click', () => switchTab('arena'));
+    document.getElementById('tab-mistakes').addEventListener('click', () => switchTab('mistakes'));
+    document.getElementById('tab-rules').addEventListener('click', () => switchTab('rules'));
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.toggle('bg-white/[0.09]', b === btn);
+          b.classList.toggle('text-white', b === btn);
+          b.classList.toggle('bg-white/[0.02]', b !== btn);
+          b.classList.toggle('text-zinc-400', b !== btn);
+        });
+        renderMistakes();
+      });
+    });
+
+    document.getElementById('btn-open-reset').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state.history = [];
+      saveState();
+      document.getElementById('reset-modal').classList.add('hidden');
+      renderStats();
+      renderMistakes();
+    });
+
+    document.getElementById('calc-amount').addEventListener('input', updateFeeCalc);
+    document.getElementById('calc-rate').addEventListener('input', updateFeeCalc);
+
+    function inspectAt(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const hit = candleHitboxes.find(b => x >= b.x1 && x <= b.x2);
+      if (hit) {
+        state.hoverCandleIdx = hit.idx;
+        const [o, h, l, cl, v] = hit.c;
+        const txt = `D${hit.idx + 1} · O ${o.toFixed(2)} H ${h.toFixed(2)} L ${l.toFixed(2)} C ${cl.toFixed(2)} (${v.toFixed(1)}亿)`;
+        document.getElementById('inspector-ohlc').textContent = txt;
+        document.getElementById('inspector-ohlc-mobile').textContent = txt;
+        drawChart();
+      }
+    }
+    canvas.addEventListener('mousemove', e => inspectAt(e.clientX));
+    canvas.addEventListener('mouseleave', () => { state.hoverCandleIdx = null; drawChart(); });
+    canvas.addEventListener('touchstart', e => { if (e.touches[0]) inspectAt(e.touches[0].clientX); }, { passive: true });
+
+    window.addEventListener('resize', drawChart);
+    window.onload = () => {
+      updateSoundIcons();
+      loadScenario(0);
+      renderMistakes();
+      updateFeeCalc();
+    };
+  </script>
+</body>
+</html>
